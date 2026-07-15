@@ -1,0 +1,15 @@
+# Зависимости
+node_modules/
+
+# Сборки (electron-builder)
+dist/
+out/
+
+# Локальные настройки Claude Code
+.claude/settings.local.json
+
+# Логи и мусор
+npm-debug.log*
+*.log
+Thumbs.db
+.DS_Store

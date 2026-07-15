@@ -1,0 +1,509 @@
+/* styles.css — оформление Claude GUI. Темы задаются через CSS-переменные
+   на body[data-theme]. Смена темы = смена атрибута. */
+
+:root {
+  --sidebar-w: 280px;
+}
+
+/* ---------- Темы ---------- */
+body[data-theme='dark'] {
+  --bg: #1e1e2e;
+  --bg-alt: #181825;
+  --panel: #262637;
+  --text: #cdd6f4;
+  --text-dim: #9399b2;
+  --accent: #89b4fa;
+  --accent-2: #a6e3a1;
+  --danger: #f38ba8;
+  --border: #313244;
+  --term-bg: #1e1e2e;
+  --term-fg: #cdd6f4;
+}
+body[data-theme='light'] {
+  --bg: #eff1f5;
+  --bg-alt: #e6e9ef;
+  --panel: #ffffff;
+  --text: #4c4f69;
+  --text-dim: #6c6f85;
+  --accent: #1e66f5;
+  --accent-2: #40a02b;
+  --danger: #d20f39;
+  --border: #ccd0da;
+  --term-bg: #ffffff;
+  --term-fg: #4c4f69;
+}
+body[data-theme='dracula'] {
+  --bg: #282a36;
+  --bg-alt: #21222c;
+  --panel: #343746;
+  --text: #f8f8f2;
+  --text-dim: #a3a6b5;
+  --accent: #bd93f9;
+  --accent-2: #50fa7b;
+  --danger: #ff5555;
+  --border: #44475a;
+  --term-bg: #282a36;
+  --term-fg: #f8f8f2;
+}
+body[data-theme='solarized'] {
+  --bg: #002b36;
+  --bg-alt: #01313d;
+  --panel: #073642;
+  --text: #93a1a1;
+  --text-dim: #657b83;
+  --accent: #268bd2;
+  --accent-2: #859900;
+  --danger: #dc322f;
+  --border: #0a4a5a;
+  --term-bg: #002b36;
+  --term-fg: #93a1a1;
+}
+body[data-theme='matrix'] {
+  --bg: #000000;
+  --bg-alt: #020a02;
+  --panel: #071207;
+  --text: #33ff33;
+  --text-dim: #1a9a1a;
+  --accent: #00ff41;
+  --accent-2: #7fff7f;
+  --danger: #ff4136;
+  --border: #0f3b0f;
+  --term-bg: #000000;
+  --term-fg: #33ff33;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  overflow: hidden;
+}
+
+.app {
+  display: flex;
+  height: 100vh;
+}
+
+/* ---------- Сайдбар ---------- */
+.sidebar {
+  width: var(--sidebar-w);
+  min-width: var(--sidebar-w);
+  background: var(--bg-alt);
+  border-right: 1px solid var(--border);
+  position: relative;
+  overflow: hidden; /* padding уходит внутрь слоёв */
+}
+
+/* Два слоя сайдбара: настройки и выезжающая панель чатов. */
+.sidebar-layer {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+  gap: 14px;
+  background: var(--bg-alt);
+  overflow-y: auto;
+  transition: transform 0.28s ease;
+}
+.settings-layer {
+  transform: translateX(0);
+}
+.chats-layer {
+  transform: translateX(-100%); /* спрятана за левым краем */
+  z-index: 2; /* накрывает настройки при наезде */
+}
+.sidebar.chats-open .chats-layer {
+  transform: translateX(0); /* наезжает поверх; настройки под ней стоят на месте */
+}
+
+/* Подсказка-«?» рядом с подписью */
+.hint {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--border);
+  color: var(--text-dim);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: help;
+  position: relative;
+  text-transform: none;
+}
+/* Плавающая подсказка — position: fixed, рендерится поверх всего окна,
+   не обрезается сайдбаром (overflow: hidden) или областью терминала. */
+.tip-floating {
+  position: fixed;
+  z-index: 1000;
+  max-width: 260px;
+  padding: 10px 12px;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.45;
+  text-transform: none;
+  letter-spacing: normal;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.15s, visibility 0.15s;
+  pointer-events: none;
+}
+.tip-floating.show {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* Переключатель-ползунок (режим размышлений вкл/выкл) */
+.switch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  user-select: none;
+}
+.switch input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+.switch-track {
+  position: relative;
+  width: 42px;
+  height: 22px;
+  border-radius: 22px;
+  background: var(--border);
+  transition: background 0.2s;
+  flex-shrink: 0;
+}
+.switch-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--text);
+  transition: transform 0.2s;
+}
+.switch input:checked + .switch-track {
+  background: var(--accent);
+}
+.switch input:checked + .switch-track .switch-thumb {
+  transform: translateX(20px);
+}
+.switch input:focus-visible + .switch-track {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.switch-label {
+  font-size: 13px;
+  color: var(--text-dim);
+}
+
+/* Панель чатов (слой B) */
+.chats-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 16px;
+  font-weight: 700;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+.chats-toolbar {
+  display: flex;
+  justify-content: flex-end;
+}
+.chats-layer #logsUl {
+  flex: 1;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.chats-actions {
+  display: flex;
+  gap: 8px;
+}
+.chats-actions .btn {
+  flex: 1;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 20px;
+  font-weight: 700;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+.brand .logo {
+  color: var(--accent);
+  font-size: 24px;
+}
+
+.ctrl {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ctrl-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-dim);
+}
+
+.folder-row {
+  display: flex;
+  gap: 6px;
+}
+.folder-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+input,
+select {
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 13px;
+  outline: none;
+}
+input:focus,
+select:focus {
+  border-color: var(--accent);
+}
+
+/* Кнопки */
+.btn {
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 9px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  transition: filter 0.15s, background 0.15s;
+}
+.btn:hover:not(:disabled) {
+  filter: brightness(1.15);
+}
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.btn-icon {
+  padding: 8px 10px;
+}
+.btn-sm {
+  padding: 5px 10px;
+  font-size: 12px;
+}
+.btn-primary {
+  background: var(--accent);
+  color: var(--bg-alt);
+  border-color: var(--accent);
+}
+.btn-danger {
+  background: var(--danger);
+  color: var(--bg-alt);
+  border-color: var(--danger);
+}
+.btn-ghost {
+  background: transparent;
+}
+
+.actions {
+  flex-direction: row;
+  gap: 8px;
+}
+.actions .btn {
+  flex: 1;
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-dim);
+  margin-top: auto;
+}
+.status-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--danger);
+}
+.status-dot.on {
+  background: var(--accent-2);
+}
+
+.logs-toggle {
+  margin-top: 8px;
+}
+
+/* ---------- Основная область ---------- */
+.main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.tabbar {
+  display: flex;
+  background: var(--bg-alt);
+  border-bottom: 1px solid var(--border);
+}
+.tab {
+  padding: 10px 20px;
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--text-dim);
+  border-bottom: 2px solid transparent;
+}
+.tab.active {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+}
+
+.view {
+  display: none;
+  flex: 1;
+  min-height: 0;
+}
+.view.active {
+  display: flex;
+}
+
+.view-terminal {
+  padding: 8px;
+}
+#terminal {
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  background: var(--term-bg);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+/* ---------- Логи ---------- */
+.logs-layout {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+.logs-list {
+  width: 300px;
+  min-width: 300px;
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-alt);
+}
+.logs-list-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  border-bottom: 1px solid var(--border);
+}
+#logsUl {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  flex: 1;
+}
+#logsUl li {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  font-size: 12px;
+}
+#logsUl li:hover {
+  background: var(--panel);
+}
+#logsUl li.active {
+  background: var(--panel);
+  border-left: 3px solid var(--accent);
+}
+#logsUl li .log-meta {
+  color: var(--text-dim);
+  font-size: 11px;
+  margin-top: 3px;
+}
+.logs-dir {
+  padding: 8px 12px;
+  font-size: 11px;
+  color: var(--text-dim);
+  border-top: 1px solid var(--border);
+  word-break: break-all;
+}
+
+.logs-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.logs-content-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+#logView {
+  flex: 1;
+  margin: 0;
+  padding: 14px;
+  overflow: auto;
+  font-family: 'Cascadia Code', 'Consolas', monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--text);
+}
+
+/* Скроллбары */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 5px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}

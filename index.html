@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="node_modules/@xterm/xterm/css/xterm.css" />
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="chat-styles.css" />
+    <title>Claude GUI</title>
+  </head>
+  <body data-theme="dark">
+    <div class="app">
+      <!-- Боковая панель управления -->
+      <aside class="sidebar" id="sidebar">
+        <!-- Слой настроек -->
+        <div class="sidebar-layer settings-layer">
+          <div class="brand">
+            <span class="logo">✦</span>
+            <span class="brand-name">Claude GUI</span>
+          </div>
+
+          <!-- Рабочая папка -->
+          <section class="ctrl">
+            <label class="ctrl-label">Рабочая папка</label>
+            <div class="folder-row">
+              <input id="workdir" type="text" readonly placeholder="Папка не выбрана" />
+              <button id="pickFolder" class="btn btn-icon" title="Выбрать папку">📁</button>
+            </div>
+          </section>
+
+          <!-- Модель -->
+          <section class="ctrl">
+            <label class="ctrl-label" for="model">Модель</label>
+            <select id="model"></select>
+          </section>
+
+          <!-- Подключение (API) -->
+          <section class="ctrl">
+            <label class="ctrl-label">
+              Подключение (API)
+              <span class="hint" tabindex="0" aria-label="Что это?"
+                    data-tip="Необязательно. Если поля пустые, claude использует свою авторизацию (вход через `claude` в терминале или переменные окружения ANTHROPIC_AUTH_TOKEN / ANTHROPIC_BASE_URL). Заполните, чтобы подключиться к своему API-эндпоинту с токеном. Применяется при запуске сессии.">?</span>
+            </label>
+            <input id="apiUrl" type="text" placeholder="Base URL (пусто = по умолчанию)"
+                   autocomplete="off" spellcheck="false" />
+            <div class="folder-row">
+              <input id="apiToken" type="password" placeholder="API-токен (пусто = авторизация claude)"
+                     autocomplete="off" spellcheck="false" />
+              <button id="tokenToggle" class="btn btn-icon" title="Показать/скрыть токен">👁</button>
+            </div>
+          </section>
+
+          <!-- Режим размышлений (бюджет размышлений) -->
+          <section class="ctrl">
+            <label class="ctrl-label">
+              Режим размышлений
+              <span class="hint" tabindex="0" aria-label="Что это?"
+                    data-tip="Управляет, «думает» ли модель перед ответом (MAX_THINKING_TOKENS). Вкл — модель рассуждает подробнее и обычно точнее, но заметно больше расход токенов и дольше ответ. Выкл — без размышлений, самый экономный режим. Применяется при запуске сессии.">?</span>
+            </label>
+            <label class="switch">
+              <input type="checkbox" id="thinkingToggle" />
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+              <span class="switch-label" id="thinkingLabel">Выкл</span>
+            </label>
+          </section>
+
+          <!-- Тема -->
+          <section class="ctrl">
+            <label class="ctrl-label" for="theme">Тема</label>
+            <select id="theme">
+              <option value="dark">Тёмная</option>
+              <option value="light">Светлая</option>
+              <option value="dracula">Dracula</option>
+              <option value="solarized">Solarized</option>
+              <option value="matrix">Matrix</option>
+            </select>
+          </section>
+
+          <!-- Кнопки управления сессией -->
+          <section class="ctrl actions">
+            <button id="startBtn" class="btn btn-primary">▶ Запустить</button>
+            <button id="stopBtn" class="btn btn-danger" disabled>■ Остановить</button>
+          </section>
+
+          <div class="status">
+            <span class="status-dot" id="statusDot"></span>
+            <span id="statusText">Остановлено</span>
+          </div>
+
+          <button id="logsToggle" class="btn btn-ghost logs-toggle">🗒 Чаты</button>
+        </div>
+
+        <!-- Слой чатов (выезжает поверх настроек) -->
+        <div class="sidebar-layer chats-layer">
+          <div class="chats-head">
+            <span>Чаты</span>
+            <button id="chatsClose" class="btn btn-icon" title="Закрыть">←</button>
+          </div>
+          <div class="chats-toolbar">
+            <button id="refreshLogs" class="btn btn-icon" title="Обновить">⟳</button>
+          </div>
+          <ul id="logsUl"></ul>
+          <div class="logs-dir" id="logsDir"></div>
+          <div class="chats-actions">
+            <button id="continueChat" class="btn btn-primary btn-sm" disabled>Продолжить</button>
+            <button id="deleteLog" class="btn btn-danger btn-sm" disabled>Удалить</button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Основная область: терминал / просмотр чата -->
+      <main class="main">
+        <!-- Правая область: терминал (по умолчанию) -->
+        <div class="view view-terminal active" id="view-terminal">
+          <div id="terminal"></div>
+        </div>
+
+        <!-- Правая область: просмотр выбранного чата (вместо терминала) -->
+        <div class="view view-logs" id="view-chat">
+          <div class="logs-content">
+            <div class="logs-content-head">
+              <span id="logTitle">Выберите чат слева</span>
+            </div>
+            <div id="chatView" class="chat-view"></div>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <!-- Общий плавающий тултип (не обрезается сайдбаром/терминалом) -->
+    <div id="tip" class="tip-floating" role="tooltip"></div>
+
+    <script src="node_modules/@xterm/xterm/lib/xterm.js"></script>
+    <script src="node_modules/@xterm/addon-fit/lib/addon-fit.js"></script>
+    <script src="node_modules/@xterm/addon-web-links/lib/addon-web-links.js"></script>
+    <script src="renderer.js"></script>
+  </body>
+</html>

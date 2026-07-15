@@ -30,8 +30,8 @@ CLI `claude` работает **внутри окна приложения** в�
 ## Установка и запуск
 
 ```
-git clone https://github.com/<ваш-логин>/claude-gui.git
-cd claude-gui
+git clone https://github.com/nooob3002/Claude-gui.git
+cd Claude-gui
 npm install
 npm start
 ```

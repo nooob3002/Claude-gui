@@ -407,7 +407,12 @@ async function boot() {
 
   term.writeln('\x1b[36mClaude GUI\x1b[0m — выберите папку и нажмите «Запустить».');
   term.writeln('\x1b[90mРежим размышлений применяется при старте сессии.\x1b[0m');
-  if (!conn.authToken) {
+  if (!conn.authToken && conn.baseUrl) {
+    term.writeln(
+      '\x1b[33mУкажите ваш API-токен в секции «Подключение (API)» слева —\r\n' +
+        'без него шлюз ' + conn.baseUrl + ' не примет запросы.\x1b[0m\r\n'
+    );
+  } else if (!conn.authToken) {
     term.writeln(
       '\x1b[90mПодключение (API) не заполнено — будет использована авторизация claude\r\n' +
         '(вход командой `claude` в терминале или переменные окружения).\x1b[0m\r\n'
